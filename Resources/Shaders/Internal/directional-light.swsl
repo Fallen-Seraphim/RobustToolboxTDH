@@ -1,0 +1,14 @@
+preset raw;
+
+uniform highp vec4 directionalColor;
+uniform highp float directionalEnergy;
+
+void vertex()
+{
+    VERTEX = (projectionMatrix * viewMatrix * modelMatrix * vec3(VERTEX, 1.0)).xy;
+}
+
+void fragment()
+{
+    COLOR = vec4(directionalColor.rgb, directionalEnergy);
+}

@@ -107,6 +107,6 @@ internal sealed class HdTileTest
         using var reader = new StreamReader(stream!);
         var shader = ShaderParser.Parse(reader, null!);
         Assert.That(shader.Preset, Is.EqualTo(ShaderPreset.Raw));
-        Assert.That(shader.Uniforms.Keys, Is.SupersetOf(new[] { "tileColor", "tileMaterial", "tileWeights", "useMaterials" }));
+        Assert.That(shader.Uniforms.Keys, Is.SupersetOf(new[] { "tileColor", "tileMaterial", "tileWeights", "useMaterials", "source3", "color3" }));
     }
 }

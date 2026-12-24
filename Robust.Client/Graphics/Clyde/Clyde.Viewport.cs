@@ -122,6 +122,9 @@ namespace Robust.Client.Graphics.Clyde
             public bool TileLightsReady;
             public readonly Vector2[] TileLightPositions = new Vector2[3];
             public readonly Color[] TileLightColors = new Color[3];
+            public bool DirectionalReady;
+            public Vector2 DirectionalSource;
+            public Color DirectionalColor;
 
             // Unused, to be removed.
             public RenderTexture WallMaskRenderTarget = default!;

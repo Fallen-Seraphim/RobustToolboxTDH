@@ -18,6 +18,9 @@
 
   <ItemGroup>
     <EmbeddedResource Include="../Resources/Shaders/Internal/hd-tile.swsl" LogicalName="hd-tile.swsl" />
+    <EmbeddedResource Include="../Resources/Shaders/Internal/source-glow.swsl" LogicalName="source-glow.swsl" />
+    <EmbeddedResource Include="../Resources/Shaders/Internal/readable-shadow.swsl" LogicalName="readable-shadow.swsl" />
+    <EmbeddedResource Include="../Resources/Shaders/Internal/directional-light.swsl" LogicalName="directional-light.swsl" />
   </ItemGroup>
 
   <ItemGroup>

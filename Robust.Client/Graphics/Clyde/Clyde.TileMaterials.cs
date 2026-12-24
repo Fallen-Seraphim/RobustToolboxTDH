@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using OpenToolkit.Graphics.OpenGL4;
 using Robust.Client.Map;
 using Robust.Shared;
@@ -123,8 +124,10 @@ internal partial class Clyde
         shader.SetUniform("source0", viewport.TileLightPositions[0]);
         shader.SetUniform("source1", viewport.TileLightPositions[1]);
         shader.SetUniform("source2", viewport.TileLightPositions[2]);
+        shader.SetUniform("source3", viewport.DirectionalReady ? viewport.DirectionalSource : Vector2.Zero);
         shader.SetUniform("color0", viewport.TileLightColors[0]);
         shader.SetUniform("color1", viewport.TileLightColors[1]);
         shader.SetUniform("color2", viewport.TileLightColors[2]);
+        shader.SetUniform("color3", viewport.DirectionalReady ? viewport.DirectionalColor : Color.Black);
     }
 }

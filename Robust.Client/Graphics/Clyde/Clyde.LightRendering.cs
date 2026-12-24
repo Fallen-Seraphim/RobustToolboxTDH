@@ -234,6 +234,7 @@ namespace Robust.Client.Graphics.Clyde
             _wallBleedBlurShaderHandle = LoadShaderHandle("/Shaders/Internal/wall-bleed-blur.swsl");
             _lightBlurShaderHandle = LoadShaderHandle("/Shaders/Internal/light-blur.swsl");
             _mergeWallLayerShaderHandle = LoadShaderHandle("/Shaders/Internal/wall-merge.swsl");
+            LoadSourceLightingShaders();
         }
 
         private void DrawFov(Viewport viewport, IEye eye)
@@ -455,6 +456,8 @@ namespace Robust.Client.Graphics.Clyde
 
             ApplyLightingFovToBuffer(viewport, eye);
             DrawLightQuads(count);
+            DrawDirectionalLighting(viewport, eye, worldAABB);
+            DrawReadableShadows(viewport, eye, worldBounds, worldAABB, count);
             IsStencilling = false;
 
             CheckGlError();
@@ -471,6 +474,8 @@ namespace Robust.Client.Graphics.Clyde
             {
                 MergeWallLayer(viewport);
             }
+
+            DrawSourceGlow(viewport, eye, count);
 
             BindRenderTargetFull(viewport.RenderTarget);
             GL.Viewport(0, 0, viewport.Size.X, viewport.Size.Y);

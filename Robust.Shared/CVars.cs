@@ -1000,6 +1000,14 @@ namespace Robust.Shared
         public static readonly CVarDef<int> MaxOccluderCount =
             CVarDef.Create("light.max_occluder_count", 2048, CVar.CLIENTONLY | CVar.ARCHIVE);
 
+        /// <summary>Use optional 64 texel floor tiles without changing the world scale.</summary>
+        public static readonly CVarDef<bool> HdTiles =
+            CVarDef.Create("light.hd_tiles", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+        /// <summary>Shade HD floors with their optional normal, roughness and specular maps.</summary>
+        public static readonly CVarDef<bool> TileMaterials =
+            CVarDef.Create("light.tile_materials", false, CVar.CLIENTONLY | CVar.ARCHIVE);
+
         /// <summary>
         /// Scale used to modify the horizontal and vertical resolution of lighting framebuffers,
         /// relative to the viewport framebuffer size.

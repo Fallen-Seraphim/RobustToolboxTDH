@@ -117,6 +117,12 @@ namespace Robust.Client.Graphics.Clyde
 
             public RenderTexture LightBlurTarget = default!;
 
+            // One masked direct-light weight per RGB channel, allocated only for material shading.
+            public RenderTexture? TileLightTarget;
+            public bool TileLightsReady;
+            public readonly Vector2[] TileLightPositions = new Vector2[3];
+            public readonly Color[] TileLightColors = new Color[3];
+
             // Unused, to be removed.
             public RenderTexture WallMaskRenderTarget = default!;
 
@@ -222,6 +228,7 @@ namespace Robust.Client.Graphics.Clyde
 
                 RenderTarget.Dispose();
                 LightRenderTarget.Dispose();
+                TileLightTarget?.Dispose();
                 WallMaskRenderTarget.Dispose();
                 WallBleedIntermediateRenderTarget1.Dispose();
                 WallBleedIntermediateRenderTarget2.Dispose();

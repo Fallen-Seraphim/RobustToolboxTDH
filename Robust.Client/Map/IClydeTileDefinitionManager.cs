@@ -18,6 +18,11 @@ namespace Robust.Client.Map
         /// </summary>
         Texture TileTextureAtlas { get; }
 
+        HdTileAtlas? HdAtlas { get; }
+
+        /// <summary>Cached chunk vertices must follow new UVs after an atlas reload.</summary>
+        int AtlasVersion { get; }
+
         /// <summary>
         ///     Gets the region inside the texture atlas to use to draw a tile.
         /// </summary>

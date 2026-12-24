@@ -31,6 +31,8 @@ namespace Robust.Client.Map
         private Texture? _tileTextureAtlas;
 
         public Texture TileTextureAtlas => _tileTextureAtlas ?? Texture.Transparent;
+        public HdTileAtlas? HdAtlas { get; private set; }
+        public int AtlasVersion { get; private set; }
 
         private FrozenDictionary<(int Id, Direction Direction), Box2[]> _tileRegions = FrozenDictionary<(int Id, Direction Direction), Box2[]>.Empty;
 
@@ -96,6 +98,8 @@ namespace Robust.Client.Map
             var sw = RStopwatch.StartNew();
             var tileRegs = new Dictionary<(int Id, Direction Direction), Box2[]>();
             _tileTextureAtlas = null;
+            HdAtlas = null;
+            AtlasVersion++;
 
             var defList = TileDefs.Where(t => t.Sprite != null).ToList();
 
@@ -112,7 +116,7 @@ namespace Robust.Client.Map
 
             var imgWidth = dimensionX * tileSize;
             var imgHeight = dimensionY * tileSize;
-            var sheet = new Image<Rgba32>(imgWidth, imgHeight);
+            using var sheet = new Image<Rgba32>(imgWidth, imgHeight);
             var w = (float)sheet.Width;
             var h = (float)sheet.Height;
 
@@ -245,6 +249,7 @@ namespace Robust.Client.Map
 
             _tileRegions = tileRegs.ToFrozenDictionary();
             _tileTextureAtlas = Texture.LoadFromImage(sheet, "Tile Atlas");
+            HdAtlas = HdTileAtlas.Load(_manager, defList, message => _sawmill.Warning(message));
             _sawmill.Debug($"Tile atlas took {sw.Elapsed} to build");
         }
 

@@ -234,6 +234,7 @@ namespace Robust.Client.Graphics.Clyde
             _wallBleedBlurShaderHandle = LoadShaderHandle("/Shaders/Internal/wall-bleed-blur.swsl");
             _lightBlurShaderHandle = LoadShaderHandle("/Shaders/Internal/light-blur.swsl");
             _mergeWallLayerShaderHandle = LoadShaderHandle("/Shaders/Internal/wall-merge.swsl");
+            LoadSourceLightingShaders();
         }
 
         private void DrawFov(Viewport viewport, IEye eye)
@@ -420,6 +421,8 @@ namespace Robust.Client.Graphics.Clyde
             GL.Viewport(0, 0, lightW, lightH);
             CheckGlError();
 
+            DrawTileLightWeights(viewport, eye, worldBounds, count);
+
             BindRenderTargetImmediate(RtToLoaded(viewport.LightRenderTarget));
             DebugTools.Assert(_currentBoundRenderTarget.TextureHandle.Equals(viewport.LightRenderTarget.Texture.TextureId));
             CheckGlError();
@@ -452,7 +455,39 @@ namespace Robust.Client.Graphics.Clyde
             DebugTools.Assert(_currentBoundRenderTarget.TextureHandle.Equals(viewport.LightRenderTarget.Texture.TextureId));
 
             ApplyLightingFovToBuffer(viewport, eye);
+            DrawLightQuads(count);
+            DrawDirectionalLighting(viewport, eye, worldAABB);
+            DrawReadableShadows(viewport, eye, worldBounds, worldAABB, count);
+            IsStencilling = false;
 
+            CheckGlError();
+
+            if (_cfg.GetCVar(CVars.LightBlur))
+                BlurRenderTarget(viewport, viewport.LightRenderTarget, viewport.LightBlurTarget, eye, 14f);
+
+            using (_prof.Group("BlurOntoWalls"))
+            {
+                BlurOntoWalls(viewport, eye);
+            }
+
+            using (_prof.Group("MergeWallLayer"))
+            {
+                MergeWallLayer(viewport);
+            }
+
+            DrawSourceGlow(viewport, eye, count);
+
+            BindRenderTargetFull(viewport.RenderTarget);
+            GL.Viewport(0, 0, viewport.Size.X, viewport.Size.Y);
+            CheckGlError();
+
+            _lightingReady = true;
+            Array.Clear(_lightsToRenderList, 0, count);
+        }
+
+        // Both passes use identical shadow rows, attenuation, mask UVs and stencil rules.
+        private void DrawLightQuads(int count, ReadOnlySpan<int> selected = default)
+        {
             var lightShader = _loadedShaders[_enableSoftShadows ? _lightSoftShaderHandle : _lightHardShaderHandle]
                 .Program;
             lightShader.Use();
@@ -482,7 +517,7 @@ namespace Robust.Client.Graphics.Clyde
             {
                 for (var i = 0; i < count; i++)
                 {
-                    ref var lightData = ref _lightsToRenderList[i];
+                    ref var lightData = ref _lightsToRenderList[selected.IsEmpty ? i : selected[i]];
                     var component = lightData.Light;
                     var lightPos = lightData.Position;
                     var rot = lightData.Rotation;
@@ -515,9 +550,10 @@ namespace Robust.Client.Graphics.Clyde
                         lightShader.SetUniformMaybe("lightPower", lastPower);
                     }
 
-                    if (lastColor != component.Color)
+                    var color = selected.IsEmpty ? component.Color : TileLightChannels[i];
+                    if (lastColor != color)
                     {
-                        lastColor = component.Color;
+                        lastColor = color;
                         lightShader.SetUniformMaybe("lightColor", lastColor);
                     }
 
@@ -563,29 +599,6 @@ namespace Robust.Client.Graphics.Clyde
             }
 
             ResetBlendFunc();
-            IsStencilling = false;
-
-            CheckGlError();
-
-            if (_cfg.GetCVar(CVars.LightBlur))
-                BlurRenderTarget(viewport, viewport.LightRenderTarget, viewport.LightBlurTarget, eye, 14f);
-
-            using (_prof.Group("BlurOntoWalls"))
-            {
-                BlurOntoWalls(viewport, eye);
-            }
-
-            using (_prof.Group("MergeWallLayer"))
-            {
-                MergeWallLayer(viewport);
-            }
-
-            BindRenderTargetFull(viewport.RenderTarget);
-            GL.Viewport(0, 0, viewport.Size.X, viewport.Size.Y);
-            CheckGlError();
-
-            _lightingReady = true;
-            Array.Clear(_lightsToRenderList, 0, count);
         }
 
         private static bool LightQuery(ref (
@@ -1882,6 +1895,8 @@ namespace Robust.Client.Graphics.Clyde
             var lightMapSizeQuart = GetLightMapSize(viewport.Size, true);
 
             viewport.LightRenderTarget?.Dispose();
+            viewport.TileLightTarget?.Dispose();
+            viewport.TileLightTarget = null;
             viewport.WallMaskRenderTarget?.Dispose();
             viewport.WallBleedIntermediateRenderTarget1?.Dispose();
             viewport.WallBleedIntermediateRenderTarget2?.Dispose();

@@ -1,0 +1,26 @@
+preset raw;
+
+varying highp vec2 worldPosition;
+
+uniform highp vec2 shadowCenter;
+uniform highp vec2 shadowSize;
+uniform highp float shadowStrength;
+
+void vertex()
+{
+    highp vec3 transformed = modelMatrix * vec3(VERTEX, 1.0);
+    worldPosition = transformed.xy;
+    transformed = projectionMatrix * viewMatrix * transformed;
+    VERTEX = transformed.xy;
+}
+
+void fragment()
+{
+    highp vec2 p = (worldPosition - shadowCenter) / max(shadowSize, vec2(0.001));
+    highp float d = dot(p, p);
+    if (d > 1.0)
+        discard;
+
+    highp float alpha = pow(1.0 - d, 1.6) * shadowStrength;
+    COLOR = vec4(0.0, 0.0, 0.0, alpha);
+}

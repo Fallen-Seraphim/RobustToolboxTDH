@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using OpenToolkit.Graphics.OpenGL4;
+using Robust.Client.Map;
 using Robust.Client.ResourceManagement;
+using Robust.Shared;
 using Robust.Shared.Enums;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Graphics;
@@ -32,6 +34,7 @@ namespace Robust.Client.Graphics.Clyde
 
         private List<Entity<MapGridComponent>> _grids = new();
         private bool _drawTileEdges;
+        private ClydeShaderInstance? _hdTileShader;
 
         private void RenderTileEdgesChanges(bool value)
         {
@@ -61,6 +64,21 @@ namespace Robust.Client.Graphics.Clyde
             _grids.Clear();
             _mapSystem.FindGridsIntersecting(mapId, worldBounds, ref _grids);
 
+            var hdAtlas = _cfg.GetCVar(CVars.HdTiles) ? _tileDefinitionManager.HdAtlas : null;
+            if (hdAtlas != null && _hdTileShader == null)
+            {
+                if (_resourceCache.TryGetResource<ShaderSourceResource>("/Shaders/Internal/hd-tile.swsl", out var resource))
+                    _hdTileShader = (ClydeShaderInstance) InstanceShader(resource);
+                else
+                {
+                    _clydeSawmill.Warning("Could not load HD tile shader; retaining original tile rendering.");
+                    _hdTileShader = _defaultShader;
+                }
+            }
+
+            if (_hdTileShader == _defaultShader)
+                hdAtlas = null;
+
             var requiresFlush = true;
             GLShaderProgram gridProgram = default!;
             var gridOverlays = GetOverlaysForSpace(OverlaySpace.WorldSpaceGrids);
@@ -76,12 +94,16 @@ namespace Robust.Client.Graphics.Clyde
                 {
                     SetTexture(TextureUnit.Texture0, _tileDefinitionManager.TileTextureAtlas);
                     SetTexture(TextureUnit.Texture1, _lightingReady ? viewport.LightRenderTarget.Texture : _stockTextureWhite);
-                    gridProgram = ActivateShaderInstance(_defaultShader.Handle).Item1;
+                    var shader = hdAtlas == null ? _defaultShader : _hdTileShader!;
+                    gridProgram = ActivateShaderInstance(shader.Handle).Item1;
                     SetupGlobalUniformsImmediate(gridProgram, (ClydeTexture) _tileDefinitionManager.TileTextureAtlas);
 
                     gridProgram.SetUniformTextureMaybe(UniIMainTexture, TextureUnit.Texture0);
                     gridProgram.SetUniformTextureMaybe(UniILightTexture, TextureUnit.Texture1);
-                    gridProgram.SetUniform(UniIModUV, new Vector4(0, 0, 1, 1));
+                    if (hdAtlas == null)
+                        gridProgram.SetUniform(UniIModUV, new Vector4(0, 0, 1, 1));
+                    else
+                        BindTileMaterials(viewport, gridProgram, hdAtlas);
                 }
 
                 var matrix = _transformSystem.GetWorldMatrix(mapGrid);
@@ -101,10 +123,11 @@ namespace Robust.Client.Graphics.Clyde
                     DebugTools.Assert(chunk.FilledTiles > 0);
                     var datum = EnsureChunkInitialized(data, chunk, mapGrid);
 
-                    if (!datum.Dirty)
+                    if (!datum.Dirty && datum.AtlasVersion == _tileDefinitionManager.AtlasVersion &&
+                        datum.HdEnabled == (hdAtlas != null))
                         continue;
 
-                    _updateChunkMesh(mapGrid, chunk, datum);
+                    _updateChunkMesh(mapGrid, chunk, datum, hdAtlas);
 
                     if (!_drawTileEdges)
                         continue;
@@ -226,8 +249,9 @@ namespace Robust.Client.Graphics.Clyde
             }
         }
 
-        private void _updateChunkMesh(Entity<MapGridComponent> grid, MapChunk chunk, MapChunkData datum)
+        private void _updateChunkMesh(Entity<MapGridComponent> grid, MapChunk chunk, MapChunkData datum, HdTileAtlas? hdAtlas)
         {
+            datum.HasHdTiles = false;
             Span<ushort> indexBuffer = EnsureSize(ref _chunkMeshBuilderIndexBuffer, _indicesPerChunk(chunk));
             Span<Vertex2D> vertexBuffer = EnsureSize(ref _chunkMeshBuilderVertexBuffer, _verticesPerChunk(chunk));
 
@@ -266,7 +290,15 @@ namespace Robust.Client.Graphics.Clyde
                                                     tile.RotationMirroring
                                                     : 0;
 
-                        WriteTileToBuffers(i, gridX, gridY, vertexBuffer, indexBuffer, region, rotationMirroring);
+                        Box2? hdRegion = null;
+                        if (hdAtlas != null && hdAtlas.Regions.TryGetValue(tile.TypeId, out var variants) &&
+                            tile.Variant < variants.Length)
+                        {
+                            hdRegion = variants[tile.Variant];
+                            datum.HasHdTiles = true;
+                        }
+
+                        WriteTileToBuffers(i, gridX, gridY, vertexBuffer, indexBuffer, region, rotationMirroring, hdRegion);
                         i += 1;
                     }
                 }
@@ -283,6 +315,8 @@ namespace Robust.Client.Graphics.Clyde
             datum.VBO.Reallocate(vertSlice);
 
             datum.TileCount = i;
+            datum.AtlasVersion = _tileDefinitionManager.AtlasVersion;
+            datum.HdEnabled = hdAtlas != null;
             datum.Dirty = false;
         }
 
@@ -486,7 +520,8 @@ namespace Robust.Client.Graphics.Clyde
             Span<Vertex2D> vertexBuffer,
             Span<ushort> indexBuffer,
             Box2 region,
-            int rotationMirroring)
+            int rotationMirroring,
+            Box2? hdRegion = null)
         {
             var rLeftBottom = (region.Left, region.Bottom);
             var rRightBottom = (region.Right, region.Bottom);
@@ -536,15 +571,43 @@ namespace Robust.Client.Graphics.Clyde
             vertexBuffer[vIdx + 1] = new Vertex2D(gridX + 1, gridY, rRightBottom.Right, rRightBottom.Bottom, Color.White);
             vertexBuffer[vIdx + 2] = new Vertex2D(gridX + 1, gridY + 1, rRightTop.Right, rRightTop.Top, Color.White);
             vertexBuffer[vIdx + 3] = new Vertex2D(gridX, gridY + 1, rLeftTop.Left, rLeftTop.Top, Color.White);
+            if (hdRegion is { } hd)
+            {
+                // Project the already rotated/mirrored UVs onto the companion page.
+                // Ordinary tiles and edges keep their zero UV2 sentinel.
+                var corners = vertexBuffer.Slice(vIdx, 4);
+                var basis = TileNormalBasis(corners[0].TextureCoordinates, corners[1].TextureCoordinates,
+                    corners[3].TextureCoordinates);
+                foreach (ref var corner in corners)
+                {
+                    var uv = corner.TextureCoordinates;
+                    var detail = new Vector2(uv.X == region.Left ? hd.Left : hd.Right,
+                        uv.Y == region.Bottom ? hd.Bottom : hd.Top);
+                    corner = new Vertex2D(corner.Position, uv, detail, basis);
+                }
+            }
+
             var nIdx = i * GetQuadBatchIndexCount();
             var tIdx = (ushort)(i * 4);
             QuadBatchIndexWrite(indexBuffer, ref nIdx, tIdx);
+        }
+
+        // The rows of the grid-to-texture transform give the local tangent and bitangent.
+        // The raw HD shader reads these directly, without colour-space conversion.
+        internal static Color TileNormalBasis(Vector2 origin, Vector2 right, Vector2 top)
+        {
+            var x = right - origin;
+            var y = top - origin;
+            return new Color(MathF.Sign(x.X), MathF.Sign(y.X), MathF.Sign(x.Y), MathF.Sign(y.Y));
         }
 
         private sealed class MapChunkData
         {
             public bool EdgeDirty = true;
             public bool Dirty = true;
+            public int AtlasVersion;
+            public bool HdEnabled;
+            public bool HasHdTiles;
 
             public uint VAO;
             public GLBuffer VBO = default!;

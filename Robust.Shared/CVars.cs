@@ -1055,31 +1055,31 @@ namespace Robust.Shared
         /// Enable directional daylight when a map light or <c>light.directional_energy</c> is set.
         /// </summary>
         public static readonly CVarDef<bool> DirectionalLight =
-            CVarDef.Create("light.directional", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+            CVarDef.Create("light.directional", true, CVar.REPLICATED | CVar.SERVER | CVar.ARCHIVE);
 
         /// <summary>
         /// Fallback directional energy used when the map has no directional light component.
         /// </summary>
         public static readonly CVarDef<float> DirectionalEnergy =
-            CVarDef.Create("light.directional_energy", 0f, CVar.CLIENTONLY | CVar.ARCHIVE);
+            CVarDef.Create("light.directional_energy", 0f, CVar.REPLICATED | CVar.SERVER | CVar.ARCHIVE);
 
         /// <summary>
         /// Fallback direction of travel for directional light, in degrees. 0 travels toward +X.
         /// </summary>
         public static readonly CVarDef<float> DirectionalAngle =
-            CVarDef.Create("light.directional_angle", 0f, CVar.CLIENTONLY | CVar.ARCHIVE);
+            CVarDef.Create("light.directional_angle", 0f, CVar.REPLICATED | CVar.SERVER | CVar.ARCHIVE);
 
         /// <summary>
         /// Fallback directional light colour as a hex string.
         /// </summary>
         public static readonly CVarDef<string> DirectionalColor =
-            CVarDef.Create("light.directional_color", "#FFF4D6", CVar.CLIENTONLY | CVar.ARCHIVE);
+            CVarDef.Create("light.directional_color", "#FFF4D6", CVar.REPLICATED | CVar.SERVER | CVar.ARCHIVE);
 
         /// <summary>
         /// Cast short directional shadows from existing wall occluders.
         /// </summary>
         public static readonly CVarDef<bool> DirectionalShadows =
-            CVarDef.Create("light.directional_shadows", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+            CVarDef.Create("light.directional_shadows", true, CVar.REPLICATED | CVar.SERVER | CVar.ARCHIVE);
 
         /*
          * Lookup

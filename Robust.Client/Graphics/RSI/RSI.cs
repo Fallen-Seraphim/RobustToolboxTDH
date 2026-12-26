@@ -20,6 +20,14 @@ namespace Robust.Client.Graphics
         /// </summary>
         [ViewVariables]
         public Vector2i Size { get; private set; }
+
+        /// <summary>Source texels per world metre. Frame dimensions remain in native pixels.</summary>
+        [ViewVariables]
+        public int PixelsPerMeter { get; internal init; } = EyeManager.PixelsPerMeter;
+
+        internal System.Numerics.Vector2 WorldSize =>
+            (System.Numerics.Vector2) Size / PixelsPerMeter;
+
         [ViewVariables]
         private Dictionary<StateId, State> States;
 

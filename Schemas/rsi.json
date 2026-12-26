@@ -63,6 +63,12 @@
     "title": "RSI Schema",
     "type": "object",
     "properties": {
+        "pixelsPerMeter": {
+            "description": "World sprite density. Frame size alone never opts into HD.",
+            "type": "integer",
+            "enum": [32, 64],
+            "default": 32
+        },
         "version": {
             "$id": "#/properties/version",
             "default": "",

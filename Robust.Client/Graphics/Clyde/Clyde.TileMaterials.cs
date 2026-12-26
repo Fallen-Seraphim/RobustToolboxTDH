@@ -111,23 +111,24 @@ internal partial class Clyde
     {
         SetTexture(TextureUnit.Texture2, atlas.Albedo);
         shader.SetUniformTexture("tileColor", TextureUnit.Texture2);
-        var enabled = _lightingReady && viewport.TileLightsReady && viewport.TileLightTarget != null &&
-                      atlas.Materials != null;
+        var local = viewport.TileLightsReady && viewport.TileLightTarget != null;
+        var enabled = _lightingReady && _cfg.GetCVar(CVars.TileMaterials) && atlas.Materials != null &&
+                      (local || viewport.DirectionalReady);
         shader.SetUniform("useMaterials", enabled ? 1f : 0f);
         if (!enabled)
             return;
 
         SetTexture(TextureUnit.Texture3, atlas.Materials!);
-        SetTexture(TextureUnit.Texture4, viewport.TileLightTarget!.Texture);
+        SetTexture(TextureUnit.Texture4, local ? viewport.TileLightTarget!.Texture : _stockTextureWhite);
         shader.SetUniformTexture("tileMaterial", TextureUnit.Texture3);
         shader.SetUniformTexture("tileWeights", TextureUnit.Texture4);
         shader.SetUniform("source0", viewport.TileLightPositions[0]);
         shader.SetUniform("source1", viewport.TileLightPositions[1]);
         shader.SetUniform("source2", viewport.TileLightPositions[2]);
         shader.SetUniform("source3", viewport.DirectionalReady ? viewport.DirectionalSource : Vector2.Zero);
-        shader.SetUniform("color0", viewport.TileLightColors[0]);
-        shader.SetUniform("color1", viewport.TileLightColors[1]);
-        shader.SetUniform("color2", viewport.TileLightColors[2]);
+        shader.SetUniform("color0", local ? viewport.TileLightColors[0] : Color.Black);
+        shader.SetUniform("color1", local ? viewport.TileLightColors[1] : Color.Black);
+        shader.SetUniform("color2", local ? viewport.TileLightColors[2] : Color.Black);
         shader.SetUniform("color3", viewport.DirectionalReady ? viewport.DirectionalColor : Color.Black);
     }
 }

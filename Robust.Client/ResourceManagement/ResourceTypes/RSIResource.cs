@@ -161,7 +161,10 @@ namespace Robust.Client.ResourceManagement
             var toAtlas = new StateReg[stateCount];
 
             var frameSize = metadata.Size;
-            var rsi = new RSI(frameSize, data.Path, metadata.States.Length);
+            var rsi = new RSI(frameSize, data.Path, metadata.States.Length)
+            {
+                PixelsPerMeter = metadata.PixelsPerMeter
+            };
 
             var callbackOffsets = new Dictionary<RSI.StateId, Vector2i[][]>(stateCount);
 

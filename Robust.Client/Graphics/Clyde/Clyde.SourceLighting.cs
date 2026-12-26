@@ -290,9 +290,11 @@ internal partial class Clyde
         shadowLength = 1.4f;
 
         var mapUid = _mapSystem.GetMapOrInvalid(mapId);
-        if (_entityManager.TryGetComponent<DirectionalLightComponent>(mapUid, out var component) &&
-            component.Enabled)
+        if (_entityManager.TryGetComponent<DirectionalLightComponent>(mapUid, out var component))
         {
+            if (!component.Enabled)
+                return false;
+
             travel = component.Direction;
             color = component.Color;
             energy = component.Energy;

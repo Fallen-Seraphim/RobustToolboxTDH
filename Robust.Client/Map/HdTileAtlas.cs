@@ -30,7 +30,8 @@ internal sealed record HdTileAtlas(Texture Albedo, Texture? Materials, Dictionar
             return null;
 
         // Bound this optional page independently of the base atlas, including on GLES.
-        var capacity = Math.Min(tiles.Sum(d => d.Variants), MaxColumns * MaxColumns);
+        var unique = tiles.DistinctBy(d => (d.Sprite, d.Variants));
+        var capacity = Math.Min(unique.Sum(d => d.Variants), MaxColumns * MaxColumns);
         if (capacity == 0)
             return null;
 
@@ -39,12 +40,20 @@ internal sealed record HdTileAtlas(Texture Albedo, Texture? Materials, Dictionar
         using var colors = new Image<Rgba32>(columns * Pitch, rows * Pitch);
         Image<Rgba32>? materials = null;
         var regions = new Dictionary<int, Box2[]>();
+        var packed = new Dictionary<(ResPath, int), Box2[]>();
         var next = 0;
         try
         {
             foreach (var tile in tiles)
             {
                 var path = tile.Sprite!.Value;
+                var key = (path, (int) tile.Variants);
+                if (packed.TryGetValue(key, out var existing))
+                {
+                    regions.Add(tile.TileId, existing);
+                    continue;
+                }
+
                 if (next + tile.Variants > capacity)
                 {
                     warn($"HD tile atlas full; using original tile for {path}.");
@@ -70,6 +79,7 @@ internal sealed record HdTileAtlas(Texture Albedo, Texture? Materials, Dictionar
                         PackVariant(material, i, materials!, next);
                 }
 
+                packed.Add(key, variants);
                 regions.Add(tile.TileId, variants);
             }
 

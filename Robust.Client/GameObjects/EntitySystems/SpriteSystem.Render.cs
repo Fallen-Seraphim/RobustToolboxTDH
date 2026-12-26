@@ -170,7 +170,7 @@ public sealed partial class SpriteSystem
             drawingHandle.UseShader(layer.Shader);
 
         var layerColor = layer.Owner.Comp.color * layer.Color;
-        var textureSize = texture.Size / (float) EyeManager.PixelsPerMeter;
+        var textureSize = layer._actualState?.RSI.WorldSize ?? texture.Size / (float) EyeManager.PixelsPerMeter;
         var quad = Box2.FromDimensions(textureSize / -2, textureSize);
 
         if (layer.UnShaded)

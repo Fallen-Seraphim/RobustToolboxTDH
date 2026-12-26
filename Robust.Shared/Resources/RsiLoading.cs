@@ -57,6 +57,8 @@ internal static class RsiLoading
     private static RsiMetadata LoadRsiMetadataCore(RsiJsonMetadata manifestJson)
     {
         var size = manifestJson.Size;
+        if (manifestJson.PixelsPerMeter is not (32 or 64))
+            throw new RSILoadException("RSI pixelsPerMeter must be 32 or 64.");
         var states = new StateMetadata[manifestJson.States.Length];
 
         for (var stateI = 0; stateI < manifestJson.States.Length; stateI++)
@@ -138,7 +140,7 @@ internal static class RsiLoading
             }
         }
 
-        return new RsiMetadata(size, states, textureParams, manifestJson.MetaAtlas, manifestJson.Rsic);
+        return new RsiMetadata(size, states, textureParams, manifestJson.MetaAtlas, manifestJson.Rsic, manifestJson.PixelsPerMeter);
     }
 
     internal static int[] CalculateFrameCounts(RsiMetadata metadata)
@@ -264,13 +266,14 @@ internal static class RsiLoading
         JsonSerializer.Deserialize<RsiJsonMetadata>(warmupJson, SerializerOptions);
     }
 
-    internal sealed class RsiMetadata(Vector2i size, StateMetadata[] states, TextureLoadParameters loadParameters, bool metaAtlas, bool rsic)
+    internal sealed class RsiMetadata(Vector2i size, StateMetadata[] states, TextureLoadParameters loadParameters, bool metaAtlas, bool rsic, int pixelsPerMeter)
     {
         public readonly Vector2i Size = size;
         public readonly StateMetadata[] States = states;
         public readonly TextureLoadParameters LoadParameters = loadParameters;
         public readonly bool MetaAtlas = metaAtlas;
         public readonly bool Rsic = rsic;
+        public readonly int PixelsPerMeter = pixelsPerMeter;
     }
 
     internal sealed class StateMetadata
@@ -297,7 +300,8 @@ internal static class RsiLoading
         StateJsonMetadata[] States,
         RsiJsonLoad? Load,
         bool MetaAtlas = true,
-        bool Rsic = true);
+        bool Rsic = true,
+        int PixelsPerMeter = 32);
 
     [UsedImplicitly]
     private sealed record StateJsonMetadata(string Name, int? Directions, float[][]? Delays);

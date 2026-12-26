@@ -1022,6 +1022,14 @@ namespace Robust.Shared
         public static readonly CVarDef<int> MaxOccluderCount =
             CVarDef.Create("light.max_occluder_count", 2048, CVar.CLIENTONLY | CVar.ARCHIVE);
 
+        /// <summary>Use optional 64 texel floor tiles without changing the world scale.</summary>
+        public static readonly CVarDef<bool> HdTiles =
+            CVarDef.Create("light.hd_tiles", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+        /// <summary>Shade HD floors with their optional normal, roughness and specular maps.</summary>
+        public static readonly CVarDef<bool> TileMaterials =
+            CVarDef.Create("light.tile_materials", false, CVar.CLIENTONLY | CVar.ARCHIVE);
+
         /// <summary>
         /// Scale used to modify the horizontal and vertical resolution of lighting framebuffers,
         /// relative to the viewport framebuffer size.
@@ -1052,6 +1060,48 @@ namespace Robust.Shared
         /// </summary>
         public static readonly CVarDef<float> LightBlurFactor =
             CVarDef.Create("light.blur_factor", 0.001f, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+        /// <summary>
+        /// Draw short visual shadows from visible sprites. Does not add FOV occluders.
+        /// </summary>
+        public static readonly CVarDef<bool> ReadableShadows =
+            CVarDef.Create("light.readable_shadows", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+        /// <summary>
+        /// Local emission at lamps, flashlights and flashes. Lights nearby surfaces only.
+        /// </summary>
+        public static readonly CVarDef<bool> SourceGlow =
+            CVarDef.Create("light.source_glow", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+        /// <summary>
+        /// Enable directional daylight when a map light or <c>light.directional_energy</c> is set.
+        /// </summary>
+        public static readonly CVarDef<bool> DirectionalLight =
+            CVarDef.Create("light.directional", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+        /// <summary>
+        /// Fallback directional energy used when the map has no directional light component.
+        /// </summary>
+        public static readonly CVarDef<float> DirectionalEnergy =
+            CVarDef.Create("light.directional_energy", 0f, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+        /// <summary>
+        /// Fallback direction of travel for directional light, in degrees. 0 travels toward +X.
+        /// </summary>
+        public static readonly CVarDef<float> DirectionalAngle =
+            CVarDef.Create("light.directional_angle", 0f, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+        /// <summary>
+        /// Fallback directional light colour as a hex string.
+        /// </summary>
+        public static readonly CVarDef<string> DirectionalColor =
+            CVarDef.Create("light.directional_color", "#FFF4D6", CVar.CLIENTONLY | CVar.ARCHIVE);
+
+        /// <summary>
+        /// Cast short directional shadows from existing wall occluders.
+        /// </summary>
+        public static readonly CVarDef<bool> DirectionalShadows =
+            CVarDef.Create("light.directional_shadows", true, CVar.CLIENTONLY | CVar.ARCHIVE);
 
         /*
          * Lookup

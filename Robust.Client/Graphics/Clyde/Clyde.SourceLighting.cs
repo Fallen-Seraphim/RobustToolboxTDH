@@ -168,7 +168,7 @@ internal partial class Clyde
                     return false;
 
                 var sprite = value.Component;
-                if (!sprite.Visible || occluders.HasComponent(value.Uid))
+                if (!sprite.Visible || !sprite.CastGroundShadow || sprite.Color.A <= 0f || occluders.HasComponent(value.Uid))
                     return true;
 
                 var local = _spriteSystem.GetLocalBounds((value.Uid, sprite));

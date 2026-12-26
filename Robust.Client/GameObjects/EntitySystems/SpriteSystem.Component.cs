@@ -75,6 +75,7 @@ public sealed partial class SpriteSystem
             .Comp.scale);
 
         target.Comp.ShadowFoot = source.Comp.ShadowFoot;
+        target.Comp.CastGroundShadow = source.Comp.CastGroundShadow;
         target.Comp.drawDepth = source.Comp.drawDepth;
         target.Comp.NoRotation = source.Comp.NoRotation;
         target.Comp.DirectionOverride = source.Comp.DirectionOverride;

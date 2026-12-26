@@ -81,6 +81,10 @@ namespace Robust.Client.GameObjects
         [DataField]
         public float? ShadowFoot;
 
+        /// <summary>Disable for transient particles and other non-solid sprites.</summary>
+        [DataField]
+        public bool CastGroundShadow = true;
+
         [DataField("drawdepth", customTypeSerializer: typeof(ConstantSerializer<DrawDepthTag>))]
         internal int drawDepth = DrawDepthTag.Default;
 

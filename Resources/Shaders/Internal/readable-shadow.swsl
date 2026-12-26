@@ -1,23 +1,20 @@
 preset raw;
 
-varying highp vec2 worldPosition;
+varying highp vec2 localPosition;
 
-uniform highp vec2 shadowCenter;
-uniform highp vec2 shadowSize;
 uniform highp float shadowStrength;
 
 void vertex()
 {
     highp vec3 transformed = modelMatrix * vec3(VERTEX, 1.0);
-    worldPosition = transformed.xy;
+    localPosition = VERTEX * 2.0 - 1.0;
     transformed = projectionMatrix * viewMatrix * transformed;
     VERTEX = transformed.xy;
 }
 
 void fragment()
 {
-    highp vec2 p = (worldPosition - shadowCenter) / max(shadowSize, vec2(0.001));
-    highp float d = dot(p, p);
+    highp float d = dot(localPosition, localPosition);
     if (d > 1.0)
         discard;
 

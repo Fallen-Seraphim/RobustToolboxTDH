@@ -77,6 +77,10 @@ namespace Robust.Client.GameObjects
         private SpriteSystem Sys => _sys ??= (entities.Started ? entities.System<SpriteSystem>() : null)!;
         private SpriteTreeSystem TreeSys => _treeSys ??= (entities.Started ? entities.System<SpriteTreeSystem>() : null)!;
 
+        /// <summary>Optional ground contact offset below sprite centre in metres.</summary>
+        [DataField]
+        public float? ShadowFoot;
+
         [DataField("drawdepth", customTypeSerializer: typeof(ConstantSerializer<DrawDepthTag>))]
         internal int drawDepth = DrawDepthTag.Default;
 

@@ -1004,6 +1004,10 @@ namespace Robust.Shared
         public static readonly CVarDef<bool> HdTiles =
             CVarDef.Create("light.hd_tiles", true, CVar.CLIENTONLY | CVar.ARCHIVE);
 
+        /// <summary>Ground movable sprites with a soft shadow at the contact point.</summary>
+        public static readonly CVarDef<bool> ContactShadows =
+            CVarDef.Create("light.contact_shadows", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+
         /// <summary>Shade HD floors with their optional normal, roughness and specular maps.</summary>
         public static readonly CVarDef<bool> TileMaterials =
             CVarDef.Create("light.tile_materials", false, CVar.CLIENTONLY | CVar.ARCHIVE);

@@ -32,6 +32,18 @@ internal sealed class SourceLightingTest
         Assert.That(Renderer.ShouldCastReadableShadow(0.8f, -1), Is.False);
     }
 
+    [TestCase(0f, 1f)]
+    [TestCase(-1f, 0f)]
+    [TestCase(0.6f, -0.8f)]
+    public void ProjectionStartsAtFeetAndFollowsTravel(float x, float y)
+    {
+        var foot = new Vector2(5f, -7f);
+        var travel = new Vector2(x, y);
+        var projection = Renderer.ShadowProjection(foot, travel, 1.5f);
+        Assert.That(Vector2.Distance(Vector2.Transform(new Vector2(-0.75f, 0), projection), foot), Is.LessThan(0.0001f));
+        Assert.That(Vector2.Distance(Vector2.Transform(new Vector2(0.75f, 0), projection), foot + travel * 1.5f), Is.LessThan(0.0001f));
+    }
+
     [Test]
     public void ShadowLengthStaysShortAndInsideTheLight()
     {
@@ -67,7 +79,7 @@ internal sealed class SourceLightingTest
     }
 
     [TestCase("source-glow.swsl", "glowRadius", "glowPower", "lightIndex")]
-    [TestCase("readable-shadow.swsl", "shadowCenter", "shadowSize", "shadowStrength")]
+    [TestCase("readable-shadow.swsl", "shadowStrength")]
     [TestCase("directional-light.swsl", "directionalColor", "directionalEnergy")]
     public void SourceShadersParse(string resource, params string[] uniforms)
     {

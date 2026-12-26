@@ -124,6 +124,7 @@ namespace Robust.Client.Graphics.Clyde
             public readonly Color[] TileLightColors = new Color[3];
             public bool DirectionalReady;
             public Vector2 DirectionalSource;
+            public float DirectionalReach;
             public Color DirectionalColor;
 
             // Unused, to be removed.

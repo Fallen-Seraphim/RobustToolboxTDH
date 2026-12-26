@@ -65,7 +65,7 @@ void fragment()
             highp vec3 delta = r * response(source0 - worldPosition, normal, base.rgb, surface.ba);
             delta += g * response(source1 - worldPosition, normal, base.rgb, surface.ba);
             delta += b * response(source2 - worldPosition, normal, base.rgb, surface.ba);
-            delta += color3.rgb * response(source3 - worldPosition, normal, base.rgb, surface.ba);
+            delta += color3.rgb * response(source3, normal, base.rgb, surface.ba);
             COLOR.rgb = max(vec3(0.0), COLOR.rgb + delta * limit);
         }
     }

@@ -60,8 +60,9 @@ internal partial class Clyde
         travel = Vector2.Normalize(travel);
         viewport.DirectionalReady = true;
         viewport.DirectionalColor = new Color(color.R * energy, color.G * energy, color.B * energy, color.A);
-        // Materials treat this as a distant source opposite the travel direction.
-        viewport.DirectionalSource = worldAABB.Center - travel * 24f;
+        // A parallel light must not move its highlights when the eye pans.
+        viewport.DirectionalSource = -travel;
+        viewport.DirectionalReach = Math.Clamp(shadowLength, 0f, 4f);
 
         using var _ = _prof.Group("Directional light");
         var shader = _loadedShaders[_directionalLightShaderHandle].Program;
@@ -120,8 +121,6 @@ internal partial class Clyde
             var extrudedMax = Vector2.Max(max, max + offset);
             var center = (extrudedMin + extrudedMax) * 0.5f;
             var size = Vector2.Max((extrudedMax - extrudedMin) * 0.5f, new Vector2(0.08f));
-            shader.SetUniformMaybe("shadowCenter", center);
-            shader.SetUniformMaybe("shadowSize", size);
             _drawQuad(-size, size, Matrix3x2.CreateTranslation(center), shader);
         }
     }
@@ -133,11 +132,17 @@ internal partial class Clyde
         Box2 worldAABB,
         int lightCount)
     {
-        if (!_cfg.GetCVar(CVars.ReadableShadows) || !_lightManager.DrawShadows ||
-            _readableShadowShaderHandle == default || lightCount == 0)
+        var contact = _cfg.GetCVar(CVars.ContactShadows);
+        var sun = viewport.DirectionalReady && _cfg.GetCVar(CVars.DirectionalShadows) && viewport.DirectionalReach > 0;
+        var cast = _cfg.GetCVar(CVars.ReadableShadows) && (sun || lightCount > 0);
+        if ((!contact && !cast) || !_lightManager.DrawShadows || _readableShadowShaderHandle == default)
             return;
 
         using var _ = _prof.Group("Readable shadows");
+        var (lightW, lightH) = GetLightMapSize(viewport.Size);
+        BindRenderTargetImmediate(RtToLoaded(viewport.LightRenderTarget));
+        GL.Viewport(0, 0, lightW, lightH);
+        CheckGlError();
         var shader = _loadedShaders[_readableShadowShaderHandle].Program;
         shader.Use();
         SetupGlobalUniformsImmediate(shader, _stockTextureWhite);
@@ -181,24 +186,46 @@ internal partial class Clyde
                 if (eye.DrawFov && IsHiddenFromEye(eyePos, worldPos))
                     return true;
 
-                if (!TryGetShadowLight(worldPos, lightCount, out var lightPos, out var lightRadius))
+                var scale = Math.Clamp(Math.Max(local.Width, local.Height), 0.25f, 2.4f);
+                var foot = sprite.ShadowFoot;
+                var origin = worldPos + (-eye.Rotation).RotateVec(new Vector2(0, -Math.Clamp(foot ?? 0f, 0f, 2f)));
+                var grounded = contact && (foot.HasValue || !value.Transform.Anchored);
+                if (grounded)
+                {
+                    var radius = new Vector2(0.37f, 0.14f) * scale;
+                    shader.SetUniformMaybe("shadowStrength", 0.74f);
+                    _drawQuad(-radius, radius, Matrix3x2.CreateRotation(-(float)eye.Rotation) *
+                        Matrix3x2.CreateTranslation(origin), shader);
+                }
+
+                if (!cast)
+                {
+                    if (grounded) drawn++;
                     return true;
+                }
 
-                var away = worldPos - lightPos;
-                if (away.LengthSquared() < 0.0004f)
+                Vector2 direction;
+                float length;
+                if (TryGetShadowLight(origin, lightCount, out var lightPos, out var lightRadius) &&
+                    Vector2.DistanceSquared(origin, lightPos) > 0.0004f)
+                {
+                    direction = Vector2.Normalize(origin - lightPos);
+                    length = ReadableShadowLength(scale, lightRadius);
+                }
+                else if (sun && (foot.HasValue || !value.Transform.Anchored))
+                {
+                    direction = -viewport.DirectionalSource;
+                    length = Math.Min(2f, viewport.DirectionalReach * scale);
+                }
+                else
+                {
+                    if (grounded) drawn++;
                     return true;
+                }
 
-                away = Vector2.Normalize(away);
-                var spriteSize = Math.Clamp(Math.Max(local.Width, local.Height), 0.25f, 2.4f);
-                var length = ReadableShadowLength(spriteSize, lightRadius);
-                var center = worldPos + away * (length * 0.45f);
-                var size = new Vector2(spriteSize * 0.42f, spriteSize * 0.28f + length * 0.35f);
-                var angle = MathF.Atan2(away.Y, away.X);
-                var model = Matrix3x2.CreateRotation(angle) * Matrix3x2.CreateTranslation(center);
-
-                shader.SetUniformMaybe("shadowCenter", center);
-                shader.SetUniformMaybe("shadowSize", size);
-                shader.SetUniformMaybe("shadowStrength", 0.38f);
+                var model = ShadowProjection(origin, direction, length);
+                var size = new Vector2(length * 0.6f + scale * 0.12f, scale * 0.24f);
+                shader.SetUniformMaybe("shadowStrength", 0.60f);
                 _drawQuad(-size, size, model, shader);
                 drawn++;
                 return true;
@@ -371,6 +398,12 @@ internal partial class Clyde
     internal static bool ShouldCastReadableShadow(float area, int drawDepth)
     {
         return drawDepth >= 0 && area >= MinReadableShadowArea && area <= MaxReadableShadowArea;
+    }
+
+    internal static Matrix3x2 ShadowProjection(Vector2 origin, Vector2 direction, float length)
+    {
+        return Matrix3x2.CreateRotation(MathF.Atan2(direction.Y, direction.X)) *
+               Matrix3x2.CreateTranslation(origin + direction * (length * 0.5f));
     }
 
     internal static float ReadableShadowLength(float spriteSize, float lightRadius)

@@ -457,7 +457,6 @@ namespace Robust.Client.Graphics.Clyde
             ApplyLightingFovToBuffer(viewport, eye);
             DrawLightQuads(count);
             DrawDirectionalLighting(viewport, eye, worldAABB);
-            DrawReadableShadows(viewport, eye, worldBounds, worldAABB, count);
             IsStencilling = false;
 
             CheckGlError();
@@ -476,6 +475,9 @@ namespace Robust.Client.Graphics.Clyde
             }
 
             DrawSourceGlow(viewport, eye, count);
+            // Contact shadows must survive the broad blur applied to indirect lighting.
+            DrawReadableShadows(viewport, eye, worldBounds, worldAABB, count);
+            IsStencilling = false;
 
             BindRenderTargetFull(viewport.RenderTarget);
             GL.Viewport(0, 0, viewport.Size.X, viewport.Size.Y);

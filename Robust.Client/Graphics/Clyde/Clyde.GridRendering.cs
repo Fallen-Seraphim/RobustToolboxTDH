@@ -295,10 +295,11 @@ namespace Robust.Client.Graphics.Clyde
                             tile.Variant < variants.Length)
                         {
                             hdRegion = variants[tile.Variant];
-                            datum.HasHdTiles = true;
                         }
 
-                        WriteTileToBuffers(i, gridX, gridY, vertexBuffer, indexBuffer, region, rotationMirroring, hdRegion);
+                        // Ordinary floor cells also participate in the material pass.
+                        datum.HasHdTiles = hdAtlas != null;
+                        WriteTileToBuffers(i, gridX, gridY, vertexBuffer, indexBuffer, region, rotationMirroring, hdRegion, hdAtlas != null);
                         i += 1;
                     }
                 }
@@ -521,7 +522,7 @@ namespace Robust.Client.Graphics.Clyde
             Span<ushort> indexBuffer,
             Box2 region,
             int rotationMirroring,
-            Box2? hdRegion = null)
+            Box2? hdRegion = null, bool relief = false)
         {
             var rLeftBottom = (region.Left, region.Bottom);
             var rRightBottom = (region.Right, region.Bottom);
@@ -571,10 +572,11 @@ namespace Robust.Client.Graphics.Clyde
             vertexBuffer[vIdx + 1] = new Vertex2D(gridX + 1, gridY, rRightBottom.Right, rRightBottom.Bottom, Color.White);
             vertexBuffer[vIdx + 2] = new Vertex2D(gridX + 1, gridY + 1, rRightTop.Right, rRightTop.Top, Color.White);
             vertexBuffer[vIdx + 3] = new Vertex2D(gridX, gridY + 1, rLeftTop.Left, rLeftTop.Top, Color.White);
-            if (hdRegion is { } hd)
+            if (hdRegion != null || relief)
             {
+                var hd = hdRegion ?? region;
                 // Project the already rotated/mirrored UVs onto the companion page.
-                // Ordinary tiles and edges keep their zero UV2 sentinel.
+                // Negative X selects the base material page. Edge overlays keep zero.
                 var corners = vertexBuffer.Slice(vIdx, 4);
                 var basis = TileNormalBasis(corners[0].TextureCoordinates, corners[1].TextureCoordinates,
                     corners[3].TextureCoordinates);
@@ -583,6 +585,8 @@ namespace Robust.Client.Graphics.Clyde
                     var uv = corner.TextureCoordinates;
                     var detail = new Vector2(uv.X == region.Left ? hd.Left : hd.Right,
                         uv.Y == region.Bottom ? hd.Bottom : hd.Top);
+                    if (hdRegion == null)
+                        detail.X = -1;
                     corner = new Vertex2D(corner.Position, uv, detail, basis);
                 }
             }

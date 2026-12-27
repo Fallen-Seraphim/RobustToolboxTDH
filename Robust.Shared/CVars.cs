@@ -1010,7 +1010,7 @@ namespace Robust.Shared
 
         /// <summary>Shade HD floors with their optional normal, roughness and specular maps.</summary>
         public static readonly CVarDef<bool> TileMaterials =
-            CVarDef.Create("light.tile_materials", false, CVar.CLIENTONLY | CVar.ARCHIVE);
+            CVarDef.Create("light.tile_materials", true, CVar.CLIENTONLY | CVar.ARCHIVE);
 
         /// <summary>
         /// Scale used to modify the horizontal and vertical resolution of lighting framebuffers,

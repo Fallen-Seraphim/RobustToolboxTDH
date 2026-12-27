@@ -14,11 +14,30 @@ namespace Robust.Client.Tests.Graphics;
 internal sealed class HdTileTest
 {
     [Test]
-    public void OriginalWorldScaleAndLightingByDefault()
+    public void OriginalWorldScaleAndReliefByDefault()
     {
         Assert.That(EyeManager.PixelsPerMeter, Is.EqualTo(32));
         Assert.That(CVars.HdTiles.DefaultValue, Is.True);
-        Assert.That(CVars.TileMaterials.DefaultValue, Is.False);
+        Assert.That(CVars.TileMaterials.DefaultValue, Is.True);
+    }
+
+    [TestCase(32)]
+    [TestCase(64)]
+    public void ReliefDoesNotSampleOtherVariantsOrTransparentEdges(int size)
+    {
+        using var source = new Image<Rgba32>(size * 2, size, new Rgba32(255,255,255,255));
+        using var result = new Image<Rgba32>(size, size);
+        for (var y = 0; y < size; y++)
+        for (var x = 0; x < size; x++)
+            source[x, y] = new Rgba32(0,0,0,255);
+        source[size + 5, 2] = default;
+        source[size + 9, 2] = new Rgba32(0,0,0,255);
+        HdTileAtlas.GenerateRelief(source, size, size, result, 0, 0);
+        Assert.That(result[0, 2].R, Is.EqualTo(128));
+        Assert.That(result[4, 2].R, Is.EqualTo(128));
+        Assert.That(result[5, 2].A, Is.Zero);
+        Assert.That(result[8, 2].R, Is.GreaterThan(128));
+        Assert.That(result[10, 2].R, Is.LessThan(128));
     }
 
     [TestCase(64, 64, 1, true)]

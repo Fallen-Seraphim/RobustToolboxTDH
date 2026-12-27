@@ -17,6 +17,7 @@ namespace Robust.Client.Map
         ///     The texture atlas containing all the tiles.
         /// </summary>
         Texture TileTextureAtlas { get; }
+        Texture TileReliefAtlas { get; }
 
         HdTileAtlas? HdAtlas { get; }
 

@@ -15,7 +15,7 @@ internal sealed class SourceLightingTest
     {
         Assert.That(EyeManager.PixelsPerMeter, Is.EqualTo(32));
         Assert.That(CVars.HdTiles.DefaultValue, Is.True);
-        Assert.That(CVars.TileMaterials.DefaultValue, Is.False);
+        Assert.That(CVars.TileMaterials.DefaultValue, Is.True);
         Assert.That(CVars.ReadableShadows.DefaultValue, Is.True);
         Assert.That(CVars.SourceGlow.DefaultValue, Is.True);
         Assert.That(CVars.DirectionalLight.DefaultValue, Is.True);

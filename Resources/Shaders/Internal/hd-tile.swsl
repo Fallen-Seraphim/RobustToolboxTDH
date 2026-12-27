@@ -2,6 +2,7 @@ preset raw;
 
 uniform sampler2D tileColor;
 uniform sampler2D tileMaterial;
+uniform sampler2D baseRelief;
 uniform sampler2D tileWeights;
 uniform highp float useMaterials;
 uniform highp vec2 source0;
@@ -41,17 +42,17 @@ highp vec3 response(highp vec2 offset, highp vec3 n, highp vec3 albedo, highp ve
 void fragment()
 {
     highp vec4 light = texture2D(lightMap, lightUV);
-    if (UV2.x <= 0.0)
+    if (UV2.x == 0.0)
     {
         COLOR = zTexture(UV) * light;
     }
     else
     {
-        highp vec4 base = zTextureSpec(tileColor, UV2);
+        highp vec4 base = UV2.x < 0.0 ? zTexture(UV) : zTextureSpec(tileColor, UV2);
         COLOR = base * light;
         if (useMaterials > 0.5)
         {
-            highp vec4 surface = texture2D(tileMaterial, UV2);
+            highp vec4 surface = UV2.x < 0.0 ? texture2D(baseRelief, UV) : texture2D(tileMaterial, UV2);
             highp vec2 xy = (surface.rg * 255.0 - 128.0) / 127.0;
             highp vec2 world = tangentFrame.xy * xy.x + tangentFrame.zw * xy.y;
             highp vec3 normal = normalize(vec3(world, sqrt(max(0.0, 1.0 - dot(world, world)))));

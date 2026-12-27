@@ -31,6 +31,8 @@ namespace Robust.Client.Map
         private Texture? _tileTextureAtlas;
 
         public Texture TileTextureAtlas => _tileTextureAtlas ?? Texture.Transparent;
+        private Texture? _tileReliefAtlas;
+        public Texture TileReliefAtlas => _tileReliefAtlas ?? Texture.Transparent;
         public HdTileAtlas? HdAtlas { get; private set; }
         public int AtlasVersion { get; private set; }
 
@@ -117,6 +119,7 @@ namespace Robust.Client.Map
             var imgWidth = dimensionX * tileSize;
             var imgHeight = dimensionY * tileSize;
             using var sheet = new Image<Rgba32>(imgWidth, imgHeight);
+            using var relief = new Image<Rgba32>(imgWidth, imgHeight);
             var w = (float)sheet.Width;
             var h = (float)sheet.Height;
 
@@ -168,6 +171,7 @@ namespace Robust.Client.Map
 
                     var box = new UIBox2i(0, 0, tileSize, tileSize).Translated(new Vector2i(j * tileSize, 0));
                     image.Blit(box, sheet, point);
+                    HdTileAtlas.GenerateRelief(image, j * tileSize, tileSize, relief, point.X, point.Y);
 
                     regionList[j] = Box2.FromDimensions(
                         point.X / w, (h - point.Y - EyeManager.PixelsPerMeter) / h,
@@ -249,6 +253,7 @@ namespace Robust.Client.Map
 
             _tileRegions = tileRegs.ToFrozenDictionary();
             _tileTextureAtlas = Texture.LoadFromImage(sheet, "Tile Atlas");
+            _tileReliefAtlas = Texture.LoadFromImage(relief, "Tile relief");
             HdAtlas = HdTileAtlas.Load(_manager, defList, message => _sawmill.Warning(message));
             _sawmill.Debug($"Tile atlas took {sw.Elapsed} to build");
         }

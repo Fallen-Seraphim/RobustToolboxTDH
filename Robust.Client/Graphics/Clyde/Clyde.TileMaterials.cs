@@ -119,6 +119,8 @@ internal partial class Clyde
             return;
 
         SetTexture(TextureUnit.Texture3, atlas.Materials!);
+        SetTexture(TextureUnit.Texture5, _tileDefinitionManager.TileReliefAtlas);
+        shader.SetUniformTexture("baseRelief", TextureUnit.Texture5);
         SetTexture(TextureUnit.Texture4, local ? viewport.TileLightTarget!.Texture : _stockTextureWhite);
         shader.SetUniformTexture("tileMaterial", TextureUnit.Texture3);
         shader.SetUniformTexture("tileWeights", TextureUnit.Texture4);

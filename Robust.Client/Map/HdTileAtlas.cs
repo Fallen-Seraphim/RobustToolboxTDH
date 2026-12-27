@@ -65,18 +65,16 @@ internal sealed record HdTileAtlas(Texture Albedo, Texture? Materials, Dictionar
                     continue;
 
                 using var material = LoadStrip(resources, path.WithExtension("material.png"), tile.Variants, warn);
-                if (material != null)
-                {
-                    // Neutral tangent normal and zero specular strength for colour-only tiles.
-                    materials ??= new Image<Rgba32>(colors.Width, colors.Height, new Rgba32(128, 128, 255, 0));
-                }
+                using var generated = material == null ? new Image<Rgba32>(color.Width, color.Height) : null;
+                materials ??= new Image<Rgba32>(colors.Width, colors.Height, new Rgba32(128, 128, 255, 0));
 
                 var variants = new Box2[tile.Variants];
                 for (var i = 0; i < variants.Length; i++, next++)
                 {
                     variants[i] = PackVariant(color, i, colors, next);
-                    if (material != null)
-                        PackVariant(material, i, materials!, next);
+                    if (generated != null)
+                        GenerateRelief(color, i * Size, Size, generated, i * Size, 0);
+                    PackVariant(material ?? generated!, i, materials, next);
                 }
 
                 packed.Add(key, variants);
@@ -96,6 +94,26 @@ internal sealed record HdTileAtlas(Texture Albedo, Texture? Materials, Dictionar
         finally
         {
             materials?.Dispose();
+        }
+    }
+
+    // Sample within one variation only. Transparent pixels must not emboss adjacent edges.
+    internal static void GenerateRelief(Image<Rgba32> source, int start, int size, Image<Rgba32> target, int dx, int dy)
+    {
+        static int Value(Rgba32 p) => (54 * p.R + 183 * p.G + 19 * p.B) >> 8;
+        for (var y = 0; y < size; y++)
+        for (var x = 0; x < size; x++)
+        {
+            var center = source[start + x, y];
+            int Sample(int u, int v)
+            {
+                var p = source[start + Math.Clamp(u, 0, size - 1), Math.Clamp(v, 0, size - 1)];
+                return Value(p.A < 128 ? center : p);
+            }
+            var gx = (Sample(x - 1, y) - Sample(x + 1, y)) / 5;
+            var gy = (Sample(x, y + 1) - Sample(x, y - 1)) / 5;
+            target[dx + x, dy + y] = center.A < 128 ? new Rgba32(128,128,255,0) :
+                new Rgba32((byte)(128 + gx), (byte)(128 + gy), 195, 24);
         }
     }
 
